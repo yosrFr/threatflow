@@ -1,0 +1,59 @@
+services:
+  ollama:
+    build:
+      context: .
+      dockerfile: Dockerfile.ollama
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama   # persists the pulled model across restarts
+    environment:
+      - OLLAMA_MODEL=mistral-nemo
+    networks:
+      - threatflow-net
+    # GPU passthrough (requires nvidia-container-toolkit on the host).
+    # Remove this whole block for a CPU-only server.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    container_name: threatflow-app
+    ports:
+      - "9000:8000"
+    environment:
+      - OLLAMA_URL=http://ollama:11434/api/chat
+      - OLLAMA_MODEL=mistral-nemo
+      - POSTGRES_DB=threatflow
+      - POSTGRES_USER=threatflow
+      - POSTGRES_PASSWORD=threatflow
+      # These match what fetch_item.py actually reads via os.environ[...]
+      - DB_NAME=threatflow
+      - DB_USER=threatflow
+      - DB_PASSWORD=threatflow
+      - DB_HOST=localhost
+      - DB_PORT=5432
+    volumes:
+      - postgres_data:/var/lib/postgresql   # persists db data across restarts
+    networks:
+      - threatflow-net
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+networks:
+  threatflow-net:
+    driver: bridge
+
+volumes:
+  ollama_data:
+  postgres_data:

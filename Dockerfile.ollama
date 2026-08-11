@@ -1,0 +1,11 @@
+FROM ollama/ollama:latest
+
+ENV OLLAMA_KV_CACHE_TYPE=q8_0
+ENV OLLAMA_FLASH_ATTENTION=1
+
+COPY entrypoint-ollama.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 11434
+
+ENTRYPOINT ["/entrypoint.sh"]
